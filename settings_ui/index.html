@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VideoNotes 设置与笔记速查</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Microsoft YaHei UI", "Segoe UI", system-ui, sans-serif; background: #141822; color: #e8ecf5; display: flex; min-height: 100vh; }
+  .side { width: 230px; background: #1a1f2d; border-right: 1px solid #262c3f; padding: 20px 12px; flex-shrink: 0; }
+  .logo { font-size: 18px; font-weight: 700; padding: 4px 12px 18px; display: flex; align-items: center; gap: 8px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: #34c759; display: inline-block; }
+  .nav-btn { display: block; width: 100%; text-align: left; background: none; border: 0; color: #aeb8d0; padding: 11px 14px; border-radius: 8px; cursor: pointer; font-size: 14px; margin-bottom: 4px; }
+  .nav-btn.active, .nav-btn:hover { background: #28314a; color: #fff; }
+  .main { flex: 1; padding: 28px 36px; max-width: 980px; }
+  h1 { font-size: 22px; margin: 0 0 8px; }
+  h2 { font-size: 18px; margin: 0 0 18px; }
+  .sub { color: #8f9ab5; font-size: 13px; margin-bottom: 24px; line-height: 1.6; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  .card { background: #1c2230; border: 1px solid #2a3349; border-radius: 10px; padding: 20px 22px; margin-bottom: 18px; }
+  label { display: block; font-size: 13px; color: #c6cfe3; margin-bottom: 6px; margin-top: 12px; }
+  label:first-child { margin-top: 0; }
+  input[type=text], input[type=password], input[type=number], select, textarea {
+    width: 100%; background: #111521; border: 1px solid #313b55; color: #e8ecf5; padding: 9px 11px; border-radius: 6px; font-size: 14px; outline: none;
+  }
+  input:focus, textarea:focus, select:focus { border-color: #4f7cff; }
+  textarea { resize: vertical; min-height: 90px; font-family: Consolas, monospace; line-height: 1.5; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row input { flex: 1; }
+  button.btn { background: #3d74ff; color: #fff; border: 0; padding: 9px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; white-space: nowrap; }
+  button.btn:hover { background: #5283ff; }
+  button.ghost { background: #2a3247; color: #d5dcf0; }
+  button.ghost:hover { background: #36405c; }
+  .hint { font-size: 12px; color: #8b96b3; line-height: 1.6; margin-top: 6px; }
+  .check-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; }
+  .check-row input { width: 16px; height: 16px; }
+  .hotkey-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #262e42; }
+  .hotkey-item:last-child { border-bottom: 0; }
+  .hk-box { min-width: 180px; background: #111521; border: 1px solid #3a4666; color: #fff; padding: 8px 14px; border-radius: 6px; cursor: pointer; text-align: center; font-family: Consolas, monospace; font-size: 14px; }
+  .hk-box.listening { border-color: #3d74ff; background: #23325c; color: #9bc0ff; }
+  .badge-ok { color: #5ee08a; font-size: 12px; margin-left: 12px; }
+  .badge-err { color: #ff7b72; font-size: 12px; margin-left: 12px; max-width: 280px; }
+  .note-card { background: #1c2230; border: 1px solid #2a3349; border-radius: 8px; padding: 14px 16px; margin-bottom: 12px; }
+  .note-card .meta { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; }
+  .ts-link { background: #243254; color: #8ab4ff; text-decoration: none; padding: 3px 9px; border-radius: 5px; font-family: Consolas, monospace; font-size: 13px; }
+  .ts-link:hover { background: #2f4370; }
+  .q-tag { color: #ffcc66; font-size: 12px; background: #3d3418; padding: 2px 7px; border-radius: 4px; }
+  .ai-box { color: #a9c7ff; background: #182238; padding: 8px 10px; border-radius: 6px; font-size: 13px; margin-top: 8px; line-height: 1.6; }
+  .code-box { background: #111521; padding: 10px 14px; border-radius: 6px; font-family: Consolas, monospace; font-size: 13px; user-select: all; word-break: break-all; margin: 6px 0 10px; }
+  .toast { position: fixed; right: 24px; bottom: 24px; background: #243250; border: 1px solid #3d74ff; color: #fff; padding: 12px 20px; border-radius: 8px; display: none; z-index: 99; max-width: 460px; }
+  .progress { height: 8px; background: #111521; border-radius: 4px; overflow: hidden; margin-top: 12px; display: none; }
+  .progress > div { height: 100%; background: #3d74ff; width: 0%; transition: width 0.3s; }
+  #aiLog { font-size: 13px; color: #c6cfe3; margin-top: 8px; white-space: pre-wrap; }
+  ul.clean { margin: 8px 0; padding-left: 20px; line-height: 1.9; font-size: 14px; color: #c9d2e8; }
+</style>
+</head>
+<body>
+<div class="side">
+  <div class="logo"><span class="dot" id="statusDot"></span>VideoNotes</div>
+  <button class="nav-btn" data-tab="general" onclick="showTab('general')">基础与目录设置</button>
+  <button class="nav-btn" data-tab="hotkeys" onclick="showTab('hotkeys')">快捷键自定义</button>
+  <button class="nav-btn" data-tab="ai" onclick="showTab('ai')">AI 模型与答疑</button>
+  <button class="nav-btn" data-tab="search" onclick="showTab('search')">笔记搜索与速查</button>
+  <button class="nav-btn" data-tab="help" onclick="showTab('help')">使用与安装指引</button>
+</div>
+
+<div class="main">
+  <div class="card" id="statusCard" style="padding:14px 18px;margin-bottom:22px">
+    <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:10px">
+      <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:13px" id="statusPills">
+        <span>检测中…</span>
+      </div>
+      <div class="row">
+        <button class="btn ghost" onclick="restartService()">重启后台服务</button>
+        <button class="btn ghost" onclick="stopService()">停止服务</button>
+      </div>
+    </div>
+    <div class="hint" id="statusExtra" style="margin-top:6px"></div>
+  </div>
+  <!-- GENERAL -->
+  <div id="tab-general" class="tab">
+    <h2>基础与目录设置</h2>
+    <div class="card">
+      <label>笔记保存目录（notes_dir）— 本机路径，不随仓库上传</label>
+      <div class="row">
+        <input type="text" id="notes_dir" placeholder="例如 D:\你的Obsidian库\视频笔记">
+        <button class="btn ghost" onclick="openFolder('notes_dir')">打开目录</button>
+      </div>
+      <div class="hint">建议指向你 Obsidian 仓库中<b>会被 Git 跟踪同步</b>的子文件夹（不要放进 90_本地参考 等被忽略目录）。笔记为 .md 文件，图片保存在旁边的 attachments/ 子目录并用相对路径引用，方便多机同步。</div>
+
+      <label>本地视频根目录（video_root）— 本机路径，不随仓库上传</label>
+      <input type="text" id="video_root" placeholder="例如 D:\学习视频（本地视频所在的总目录）">
+      <div class="hint">工具在 .md 里只记录视频相对于这个根目录的相对路径。另一台电脑上只需把 video_root 指向那边对应的视频目录，点时间戳就能打开本地 PotPlayer。</div>
+
+      <label>本地视频播放器（跨平台支持）</label>
+      <select id="local_player">
+        <option value="auto">自动（Windows 默认 PotPlayer，macOS / Linux 默认 MPV）</option>
+        <option value="potplayer">PotPlayer（仅 Windows）</option>
+        <option value="mpv">MPV（Windows / macOS / Linux 通用，走 JSON IPC 精准控制）</option>
+      </select>
+      <label>MPV 可执行文件路径（选择 MPV 且未自动检测到填写；PotPlayer 用户忽略）</label>
+      <input type="text" id="mpv_path" placeholder="例如 /opt/homebrew/bin/mpv 或 mpv">
+
+      <label>PotPlayer 可执行文件路径（仅 PotPlayer 模式，留空自动检测）</label>
+      <div class="row">
+        <input type="text" id="potplayer_path" placeholder="自动检测结果会显示在下方">
+        <button class="btn ghost" onclick="fillDetectedPot()">填入检测到的路径</button>
+      </div>
+      <div class="hint" id="potHint"></div>
+
+      <label>本地视频时间戳链接形式</label>
+      <select id="jump_scheme">
+        <option value="http">http://127.0.0.1 链接（默认最稳，点击会短暂闪一下浏览器页）</option>
+        <option value="potnote">potnote:// 自定义协议（不经过浏览器，直接唤起 PotPlayer）</option>
+      </select>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" onclick="protocolAction('register')">注册 potnote:// 协议</button>
+        <button class="btn ghost" onclick="protocolAction('unregister')">注销协议</button>
+        <span class="hint" id="protoState"></span>
+      </div>
+      <div class="hint">potnote:// 为可选功能（默认 http 链接开箱即用无需注册）。若你的安全软件拦截了注册表写入，手动点击后留意右下角安全弹窗并允许。</div>
+    </div>
+
+    <div class="card">
+      <div class="check-row"><input type="checkbox" id="pause_on_popup"> <label for="pause_on_popup" style="margin:0">按快捷键弹浮框记笔记/疑问时自动暂停视频</label></div>
+      <div class="check-row"><input type="checkbox" id="resume_after_popup"> <label for="resume_after_popup" style="margin:0">浮框关闭（保存或取消）后自动恢复播放（仅限刚才是工具暂停的）</label></div>
+      <div class="check-row"><input type="checkbox" id="autostart"> <label for="autostart" style="margin:0">开机自动后台启动托盘服务</label></div>
+    </div>
+    <div class="card" style="margin-top:18px">
+      <h2 style="font-size:16px;margin-bottom:8px">自动分类归包</h2>
+      <div class="hint" style="margin-bottom:10px">
+        保存新笔记时会自动按下面的规则归到子文件夹包里，每个包自带 attachments 图片目录，Obsidian 里不会全平铺：<br>
+        · B站多 P 或合集 → 归到同一门课程/合集包，各 P 分集单独成 .md；<br>
+        · 单集网页视频 → 按 UP 主（或频道）归包；<br>
+        · 本地视频 → 按它在 video_root 下的所在文件夹归包（根目录散文件归到「未分包」）。<br>
+        同时每篇 .md 会自动带上层级标签（如 <code>#包/课程名</code>），方便在 Obsidian 标签面板里筛选。
+      </div>
+      <label>单集网页视频的默认归包方式</label>
+      <select id="web_single_pack_mode">
+        <option value="up">按 UP 主 / 频道名归包（推荐，同一位老师的视频聚一起）</option>
+        <option value="title">单集按自身视频标题独立成包</option>
+      </select>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" onclick="organizeExistingNotes()">一键把现有平铺笔记整理归包（自动先备份）</button>
+      </div>
+      <div id="organizeResult" class="hint" style="margin-top:10px;white-space:pre-wrap"></div>
+    </div>
+    <button class="btn" onclick="saveGeneral()">保存基础设置</button>
+  </div>
+
+  <!-- HOTKEYS -->
+  <div id="tab-hotkeys" class="tab">
+    <h2>全局快捷键自定义</h2>
+    <div class="sub">以下快捷键为<b>系统级全局快捷键</b>：在 PotPlayer 里按会直接截本地视频；在浏览器里按会自动分发到扩展、在网页弹出浮框。只需在这里改一处，两边同时生效。点击右侧方框后直接按下新的组合键即可。</div>
+    <div class="card" id="hotkeyList">
+      <div class="hotkey-item" data-hk="screenshot">
+        <div><b>静默秒截（带图带时间直接存盘，不弹框不暂停）</b><div class="hint">适合快速收集参考画面</div></div>
+        <div class="row"><div class="hk-box" tabindex="0"></div><button class="btn ghost" onclick="clearHk('screenshot')">清除</button><span class="hk-status"></span></div>
+      </div>
+      <div class="hotkey-item" data-hk="note">
+        <div><b>弹浮框写笔记（自带当前帧截图 + 时间戳）</b><div class="hint">支持 -2s/-1s 微调画面重截、标注、当场问 AI</div></div>
+        <div class="row"><div class="hk-box" tabindex="0"></div><button class="btn ghost" onclick="clearHk('note')">清除</button><span class="hk-status"></span></div>
+      </div>
+      <div class="hotkey-item" data-hk="question">
+        <div><b>弹浮框记疑问（自带截图 + #疑问 标记）</b><div class="hint">可当场问 AI，或攒下来稍后批量问 AI / 交给 Kimi Code</div></div>
+        <div class="row"><div class="hk-box" tabindex="0"></div><button class="btn ghost" onclick="clearHk('question')">清除</button><span class="hk-status"></span></div>
+      </div>
+      <div class="hotkey-item" data-hk="panel">
+        <div><b>打开本集笔记速查</b><div class="hint">打开搜索页查看和跳转笔记</div></div>
+        <div class="row"><div class="hk-box" tabindex="0"></div><button class="btn ghost" onclick="clearHk('panel')">清除</button><span class="hk-status"></span></div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn" onclick="saveHotkeys()">保存快捷键</button>
+      <button class="btn ghost" onclick="resetHotkeys()">恢复默认 Ctrl+Alt 组合</button>
+    </div>
+  </div>
+
+  <!-- AI -->
+  <div id="tab-ai" class="tab">
+    <h2>AI 答疑模型配置（OpenAI 兼容接口）</h2>
+    <div class="sub">不配置 API Key 也不影响任何截图/时间戳/存笔记功能。你也可以不配 Key，直接把记满 #疑问 的 .md 交给 Kimi Code 读图批量解答。API Key 只保存在本机 %APPDATA%\VideoNotes，绝不进入 Git 仓库。</div>
+    <div class="card">
+      <label>快捷模板（选择后自动填入 Base URL，模型名请按平台最新视觉模型填写）</label>
+      <select id="aiPreset" onchange="applyAiPreset()">
+        <option value="">选择常用平台模板…</option>
+        <option value="moonshot">Kimi / Moonshot 月之暗面</option>
+        <option value="dashscope">阿里云百炼 通义千问 VL</option>
+        <option value="zhipu">智谱 GLM-4V</option>
+        <option value="openai">OpenAI</option>
+      </select>
+      <label>Base URL</label>
+      <input type="text" id="ai_base_url" placeholder="例如 https://api.moonshot.cn/v1">
+      <label>API Key</label>
+      <div class="row">
+        <input type="password" id="ai_api_key" placeholder="sk-...（只存在本机）">
+        <button class="btn ghost" onclick="toggleKey()">显示/隐藏</button>
+      </div>
+      <label>模型名称 Model（需支持图片输入的视觉模型）</label>
+      <input type="text" id="ai_model" placeholder="例如 kimi-latest / qwen-vl-plus / glm-4v-flash">
+      <label>超时时间（秒）</label>
+      <input type="number" id="ai_timeout" value="60" style="width:140px">
+      <label>额外请求头（JSON 格式，可选；部分网关需要 session 等自定义头）</label>
+      <input type="text" id="ai_extra_headers" placeholder='{"X-Custom-Header": "..."}' value="">
+      <div class="check-row" style="margin-top:10px"><input type="checkbox" id="ai_use_system_proxy"> <label for="ai_use_system_proxy" style="margin:0">优先使用系统代理连接 AI（默认直连优先，失败时才回退代理；本机代理端口没开也能用）</label></div>
+      <div class="row" style="margin-top:16px">
+        <button class="btn" onclick="saveAi()">保存 AI 配置</button>
+        <button class="btn ghost" onclick="testAi()">测试连接（发一张红色测试图验证视觉能力）</button>
+      </div>
+      <div class="hint" id="aiTestResult" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <label>答疑提示词模板（可自定义，支持 {video_title} {time_str} {subtitle_context} {question} 占位符）</label>
+      <textarea id="ai_prompt_template" rows="10"></textarea>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" onclick="resetPrompt()">恢复默认提示词</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:10px">AI 主题标签自动分类（跨课程聚合）</h2>
+      <div class="hint" style="margin-bottom:10px">用你上面配好的 DeepSeek 读每篇笔记的标题与摘要，从下面的候选主题里挑一个最合适的，写进 .md 顶部的 tags（如 <code>主题/骨骼与蒙皮</code>），并保留原有标签。按批合并调用，很省费用。在 Obsidian 里点标签就能跨课程聚合查看。</div>
+      <label>候选主题分类（用中文逗号或英文逗号分隔，可自定义）</label>
+      <input type="text" id="topic_categories" placeholder="骨骼与蒙皮, 动作K帧与运动规律, 场景搭建与关卡, ...">
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost" onclick="saveTopicCats()">保存分类列表</button>
+        <button class="btn" onclick="runTopicTagging()">AI 自动打主题标签</button>
+        <label style="margin:0;font-size:12px;display:flex;align-items:center;gap:5px"><input type="checkbox" id="topic_reclassify" style="width:14px;height:14px"> 连已打标签的一起重跑</label>
+      </div>
+      <div class="hint" id="topicTagResult" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:10px">批量解答已记录的疑问</h2>
+      <div class="hint" style="margin-bottom:12px">工具会自动找出所有带 <code>#疑问</code> 且尚未写入 AI 解答的笔记块，把截图 + 字幕上下文 + 你的问题逐个发给上面的模型，并把回答填到对应块下方（不会覆盖你自己写的文字）。</div>
+      <button class="btn" onclick="startBatchAi()">一键解答所有未解决疑问</button>
+      <div class="progress" id="aiProgress"><div></div></div>
+      <div id="aiLog"></div>
+    </div>
+  </div>
+
+  <!-- SEARCH -->
+  <div id="tab-search" class="tab">
+    <h2>笔记搜索与速查</h2>
+    <div class="sub">搜索笔记正文或 AI 解答里的关键词，点蓝色时间点链接即可直接打开 B站 或本地 PotPlayer 跳到那一秒。</div>
+    <div class="card">
+      <input type="text" id="searchInput" placeholder="输入关键词（如：落地缓冲、镜像、骨骼、Alt），或留空查看最近笔记…" oninput="debounceSearch()">
+    </div>
+    <div id="searchResults"></div>
+  </div>
+
+  <!-- HELP -->
+  <div id="tab-help" class="tab">
+    <h2>使用与安装指引</h2>
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:8px">1. 安装浏览器扩展（网页视频浮框与截图）</h2>
+      <p class="hint">浏览器扩展无需上架商店，本地加载即可，B站和 YouTube 等普通网页视频通用：</p>
+      <ul class="clean">
+        <li>Chrome 地址栏输入 <code>chrome://extensions</code>（Edge 输入 <code>edge://extensions</code>）。</li>
+        <li>打开右上角（或左下角）的「开发人员模式 / 开发者模式」开关。</li>
+        <li>点击「加载已解压的扩展程序」，选择下面这个文件夹：</li>
+      </ul>
+      <div class="code-box" id="extDirBox">加载中…</div>
+      <div class="row">
+        <button class="btn ghost" onclick="copyExtDir()">复制扩展目录路径</button>
+        <button class="btn ghost" onclick="openExtDir()">打开扩展文件夹</button>
+      </div>
+      <ul class="clean">
+        <li>加载后，<b>已经打开的 B站/YouTube 视频网页按一次 F5 刷新</b>，扩展才会生效（平时页面上不会有任何多余按钮，画面完全干净）。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:8px">2. 日常使用流程</h2>
+      <ul class="clean">
+        <li><b>看网页视频</b>：平时正常看。看到好画面按「静默秒截」；想写两句按「记笔记」或「记疑问」，网页上会弹出一个轻量浮框，自动暂停并附当前帧截图（无弹幕、无播放器按钮）。写完 Enter 保存关闭并续播，Esc 取消。</li>
+        <li><b>看本地视频（PotPlayer）</b>：正常用 PotPlayer 播放。按快捷键同样触发秒截或置顶浮框（截图来自 PotPlayer 解码原画帧，1920×1080 级别清晰度、无弹幕无界面）。</li>
+        <li><b>在 Obsidian 里整理</b>：直接打开笔记目录下的 .md 文件。工具只会往文件末尾追加新笔记，或往指定疑问块下方填 AI 解答；你在 Obsidian 里修改、移动、润色内容都不会被覆盖。</li>
+        <li><b>跳回视频</b>：点笔记里的 [MM:SS] 链接——网页视频直接浏览器打开到对应秒；本地视频唤起/定位 PotPlayer 跳到对应秒。</li>
+        <li><b>PotPlayer 原生逐帧</b>：D 上一帧、F 下一帧、G 按时间/帧号跳转，配合本工具截图记笔记最顺手。</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2 style="font-size:16px;margin-bottom:8px">3. 多电脑同步说明</h2>
+      <ul class="clean">
+        <li>笔记 .md 和截图 attachments/ 保存在你的 Obsidian 仓库子目录中，用 Git 私有仓库同步到另一台电脑即可。</li>
+        <li>API Key、本机目录路径、快捷键等本机配置存在 <code>%APPDATA%\VideoNotes\config.json</code>，不在项目仓库里，不会被推到 GitHub。</li>
+        <li>换电脑时：安装 Python 与 <code>pip install -r requirements.txt</code>，运行 <code>run.py</code>，在设置页填好那台机器的 <code>notes_dir</code> 与 <code>video_root</code> 即可。</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PRESETS = {
+  moonshot: { base_url: 'https://api.moonshot.cn/v1', model: 'kimi-latest' },
+  dashscope: { base_url: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-vl-plus' },
+  zhipu: { base_url: 'https://open.bigmodel.cn/api/paas/v4', model: 'glm-4v-flash' },
+  openai: { base_url: 'https://api.openai.com/v1', model: 'gpt-4o-mini' }
+};
+const DEFAULT_PROMPT = "你是一位资深游戏 3D 与动画技术专家，正在指导一位有战斗程序背景、正在学习 3D 动画/绑定/场景搭建的学习者。\n学习者不默认熟悉动画师行话。请用中文回答，要求：\n1. 直接回答提问者的问题；如果是问快捷键或软件操作，优先从给定的【当时字幕】里找老师提到的按键名，并结合截图中的软件界面（如 Blender / UE / Maya）和光标位置判断。\n2. 明确区分【确定】（字幕明确提到或界面清晰可见）与【推测】（根据画面推断）。推测的内容给出 1~2 个最可能的候选。\n3. 告诉学习者如何自行验证（例如：把鼠标悬停在对应按钮/面板上会显示快捷键提示，或查看 Edit > Keyboard Shortcuts）。\n4. 如果出现动画/绑定术语（如骨骼层、约束、IK、权重、Root Motion 等），用大白话一句话解释它是什么、对应 UE5 里什么概念。\n5. 回答简洁实用，重点突出，避免长篇大论。\n\n【视频标题】{video_title}\n【时间点】{time_str}\n【当时字幕（前后约30秒，可能为空）】\n{subtitle_context}\n\n【学习者的疑问或笔记内容】\n{question}\n";
+
+let state = { config: null, meta: null };
+let hkDraft = {};
+let listeningBox = null;
+
+function toast(msg, ms=2600) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.style.display = 'none', ms);
+}
+
+async function api(path, method='GET', body=null) {
+  const opts = { method, headers: { 'Content-Type': 'application/json' } };
+  if (body !== null) opts.body = JSON.stringify(body);
+  const r = await fetch(path, opts);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || ('HTTP ' + r.status));
+  return d;
+}
+
+function showTab(name) {
+  document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(el => el.classList.toggle('active', el.dataset.tab === name));
+  document.getElementById('tab-' + name).classList.add('active');
+  location.hash = name;
+  if (name === 'search') {
+    setTimeout(() => { document.getElementById('searchInput').focus(); doSearch(); }, 60);
+  }
+}
+
+async function loadAll() {
+  try {
+    const d = await api('/api/config');
+    state.config = d.config;
+    state.meta = d.meta;
+    fillGeneral();
+    fillHotkeys();
+    fillAi();
+    document.getElementById('extDirBox').textContent = d.meta.extension_dir;
+    document.getElementById('potHint').textContent = '当前检测结果：' + (d.meta.potplayer_detected || '未找到') + '（运行中：' + (d.meta.potplayer_running ? '是' : '否') + '）';
+    document.getElementById('protoState').textContent = d.meta.protocol_registered ? 'potnote:// 已注册' : 'potnote:// 未注册';
+  } catch (e) {
+    toast('加载配置失败：' + e.message, 5000);
+  }
+  checkHealth();
+  setInterval(checkHealth, 5000);
+}
+
+function pill(label, ok, extra) {
+  const color = ok === true ? '#5ee08a' : (ok === false ? '#ffcc66' : '#ff7b72');
+  return `<span style="background:#121724;border:1px solid #2c3550;padding:5px 10px;border-radius:6px">${label}：<b style="color:${color}">${extra}</b></span>`;
+}
+
+async function checkHealth() {
+  try {
+    const h = await api('/api/health');
+    document.getElementById('statusDot').style.background = '#34c759';
+    renderHkStatus(h.hotkeys || {});
+    const hkVals = Object.values(h.hotkeys || {});
+    const hkOk = hkVals.filter(x => x.ok).length;
+    const html = [
+      pill('后台服务', true, '运行中 :' + h.port),
+      pill('浏览器扩展', h.ext_connected, h.ext_connected ? '已连接' : '未连接（需加载扩展并刷新网页）'),
+      pill('全局快捷键', hkOk === hkVals.length && hkVals.length > 0, `${hkOk}/${hkVals.length} 正常`),
+      pill('PotPlayer', h.potplayer_running, h.potplayer_running ? '正在运行' : '未运行（不影响功能）'),
+      pill('AI 模型', h.ai_configured, h.ai_configured ? h.ai_model : '未配置'),
+    ].join('');
+    document.getElementById('statusPills').innerHTML = html;
+    document.getElementById('statusExtra').textContent = '笔记保存目录：' + (h.notes_dir || '未设置');
+  } catch (e) {
+    document.getElementById('statusDot').style.background = '#ff3b30';
+  }
+}
+
+async function restartService() {
+  try {
+    await api('/api/restart', 'POST', {});
+    toast('正在重启后台服务，完成后会自动刷新页面…', 6000);
+  } catch (e) { toast('重启指令发送失败：' + e.message); }
+  setTimeout(() => {
+    const timer = setInterval(async () => {
+      try {
+        const h = await api('/api/health');
+        if (h && h.ok) {
+          clearInterval(timer);
+          location.reload();
+        }
+      } catch (e) {}
+    }, 800);
+  }, 2500);
+}
+
+async function stopService() {
+  if (!confirm('确定停止后台服务？停止后快捷键和截图会失效，需双击桌面「VideoNotes 控制面板」重新启动。')) return;
+  try { await api('/api/shutdown', 'POST', {}); } catch (e) {}
+  setTimeout(() => {
+    document.getElementById('statusPills').innerHTML = '<span style="color:#ff7b72">● 后台服务已停止。请双击桌面「VideoNotes 视频笔记」快捷方式重新启动。</span>';
+  }, 1000);
+}
+
+function fillGeneral() {
+  const c = state.config, m = state.meta;
+  document.getElementById('notes_dir').value = c.notes_dir || '';
+  document.getElementById('video_root').value = c.video_root || '';
+  document.getElementById('local_player').value = c.local_player || 'auto';
+  document.getElementById('mpv_path').value = c.mpv_path || '';
+  document.getElementById('potplayer_path').value = c.potplayer_path || '';
+  document.getElementById('potplayer_path').placeholder = m.potplayer_detected || '自动检测';
+  document.getElementById('jump_scheme').value = c.jump_scheme || 'http';
+  document.getElementById('web_single_pack_mode').value = c.web_single_pack_mode || 'up';
+  document.getElementById('pause_on_popup').checked = c.pause_on_popup !== false;
+  document.getElementById('resume_after_popup').checked = c.resume_after_popup !== false;
+  document.getElementById('autostart').checked = !!m.autostart;
+}
+
+function fillDetectedPot() {
+  if (state.meta && state.meta.potplayer_detected) {
+    document.getElementById('potplayer_path').value = state.meta.potplayer_detected;
+  }
+}
+
+async function saveGeneral() {
+  try {
+    await api('/api/config', 'POST', {
+      notes_dir: document.getElementById('notes_dir').value.trim(),
+      video_root: document.getElementById('video_root').value.trim(),
+      local_player: document.getElementById('local_player').value,
+      mpv_path: document.getElementById('mpv_path').value.trim(),
+      potplayer_path: document.getElementById('potplayer_path').value.trim(),
+      jump_scheme: document.getElementById('jump_scheme').value,
+      web_single_pack_mode: document.getElementById('web_single_pack_mode').value,
+      pause_on_popup: document.getElementById('pause_on_popup').checked,
+      resume_after_popup: document.getElementById('resume_after_popup').checked,
+      autostart: document.getElementById('autostart').checked,
+    });
+    toast('基础设置已保存');
+  } catch (e) { toast('保存失败：' + e.message); }
+}
+
+async function openFolder(which) {
+  const val = document.getElementById(which).value.trim();
+  try { await api('/api/open_folder', 'POST', { path: val }); }
+  catch (e) { toast('打开失败：' + e.message); }
+}
+
+async function protocolAction(action) {
+  try {
+    const r = await api('/api/protocol', 'POST', { action });
+    document.getElementById('protoState').textContent = r.registered ? 'potnote:// 已注册' : 'potnote:// 未注册';
+    toast(action === 'register' ? '协议注册成功' : '协议已注销');
+  } catch (e) { toast('操作失败：' + e.message); }
+}
+
+/* HOTKEYS */
+function fillHotkeys() {
+  hkDraft = Object.assign({}, state.config.hotkeys || {});
+  document.querySelectorAll('#hotkeyList .hotkey-item').forEach(row => {
+    const key = row.dataset.hk;
+    const box = row.querySelector('.hk-box');
+    box.textContent = hkDraft[key] || '未设置';
+    box.onclick = () => startListen(box, key);
+  });
+}
+
+function startListen(box, key) {
+  if (listeningBox) listeningBox.classList.remove('listening');
+  listeningBox = box;
+  box.classList.add('listening');
+  box.textContent = '请按下组合键…';
+}
+
+document.addEventListener('keydown', (e) => {
+  if (!listeningBox) return;
+  e.preventDefault();
+  e.stopPropagation();
+  if (['Control', 'Alt', 'Shift', 'Meta'].includes(e.key)) return;
+  const parts = [];
+  if (e.ctrlKey) parts.push('ctrl');
+  if (e.altKey) parts.push('alt');
+  if (e.shiftKey) parts.push('shift');
+  if (e.metaKey) parts.push('win');
+  let k = e.key.toLowerCase();
+  if (k === ' ') k = 'space';
+  if (k === 'escape') k = 'esc';
+  parts.push(k);
+  const spec = parts.join('+');
+  hkDraft[listeningBox.dataset.key || findKeyByBox(listeningBox)] = spec;
+  listeningBox.textContent = spec;
+  listeningBox.classList.remove('listening');
+  listeningBox = null;
+}, true);
+
+function findKeyByBox(box) {
+  return box.closest('.hotkey-item').dataset.hk;
+}
+
+function clearHk(key) {
+  hkDraft[key] = '';
+  document.querySelectorAll('#hotkeyList .hotkey-item').forEach(row => {
+    if (row.dataset.hk === key) row.querySelector('.hk-box').textContent = '未设置';
+  });
+}
+
+function resetHotkeys() {
+  hkDraft = { screenshot: 'ctrl+alt+s', note: 'ctrl+alt+n', question: 'ctrl+alt+q', panel: 'ctrl+alt+j' };
+  document.querySelectorAll('#hotkeyList .hotkey-item').forEach(row => {
+    row.querySelector('.hk-box').textContent = hkDraft[row.dataset.hk];
+  });
+}
+
+function renderHkStatus(status) {
+  document.querySelectorAll('#hotkeyList .hotkey-item').forEach(row => {
+    const key = row.dataset.hk;
+    const st = status[key];
+    const span = row.querySelector('.hk-status');
+    if (!st) { span.innerHTML = ''; return; }
+    if (st.ok) span.innerHTML = '<span class="badge-ok">已生效</span>';
+    else span.innerHTML = '<span class="badge-err">' + (st.error || '') + '</span>';
+  });
+}
+
+async function saveHotkeys() {
+  try {
+    const r = await api('/api/config', 'POST', { hotkeys: hkDraft });
+    toast('快捷键已保存并重新注册');
+    renderHkStatus(r.hotkey_status || {});
+  } catch (e) { toast('保存失败：' + e.message); }
+}
+
+/* AI */
+function fillAi() {
+  const ai = state.config.ai || {};
+  document.getElementById('ai_base_url').value = ai.base_url || '';
+  document.getElementById('ai_api_key').value = ai.api_key || '';
+  document.getElementById('ai_model').value = ai.model || '';
+  document.getElementById('ai_timeout').value = ai.timeout || 60;
+  document.getElementById('ai_extra_headers').value = ai.extra_headers ? JSON.stringify(ai.extra_headers, null, 2) : '';
+  document.getElementById('ai_use_system_proxy').checked = !!ai.use_system_proxy;
+  document.getElementById('ai_prompt_template').value = ai.prompt_template || DEFAULT_PROMPT;
+  document.getElementById('topic_categories').value = (state.config.topic_categories || []).join(', ');
+}
+
+function applyAiPreset() {
+  const k = document.getElementById('aiPreset').value;
+  if (PRESETS[k]) {
+    document.getElementById('ai_base_url').value = PRESETS[k].base_url;
+    if (!document.getElementById('ai_model').value) document.getElementById('ai_model').value = PRESETS[k].model;
+  }
+}
+
+function toggleKey() {
+  const el = document.getElementById('ai_api_key');
+  el.type = el.type === 'password' ? 'text' : 'password';
+}
+
+function resetPrompt() {
+  document.getElementById('ai_prompt_template').value = DEFAULT_PROMPT;
+}
+
+function getAiForm() {
+  let extra = null;
+  const rawExtra = document.getElementById('ai_extra_headers').value.trim();
+  if (rawExtra) {
+    try { extra = JSON.parse(rawExtra); }
+    catch (e) { toast('额外请求头不是合法 JSON'); throw e; }
+  }
+  return {
+    base_url: document.getElementById('ai_base_url').value.trim(),
+    api_key: document.getElementById('ai_api_key').value.trim(),
+    model: document.getElementById('ai_model').value.trim(),
+    timeout: parseInt(document.getElementById('ai_timeout').value || '60', 10),
+    extra_headers: extra || {},
+    use_system_proxy: document.getElementById('ai_use_system_proxy').checked,
+    prompt_template: document.getElementById('ai_prompt_template').value,
+  };
+}
+
+async function saveAi() {
+  try {
+    await api('/api/config', 'POST', { ai: getAiForm() });
+    toast('AI 配置已保存');
+  } catch (e) { toast('保存失败：' + e.message); }
+}
+
+async function testAi() {
+  const el = document.getElementById('aiTestResult');
+  el.textContent = '正在发送测试图片…';
+  try {
+    const r = await api('/api/test_ai', 'POST', { ai: getAiForm() });
+    el.textContent = '测试成功！模型 ' + (r.model || '') + ' 返回：' + r.reply + '（应为红色相关回答）';
+    el.style.color = '#5ee08a';
+  } catch (e) {
+    el.textContent = '测试失败：' + e.message;
+    el.style.color = '#ff7b72';
+  }
+}
+
+async function startBatchAi() {
+  try {
+    await api('/api/config', 'POST', { ai: getAiForm() });
+    const r = await api('/api/ask_ai', 'POST', { batch: 'all' });
+    if (!r.total) { document.getElementById('aiLog').textContent = '没有待解答的未解决疑问（可能都已解答或无 #疑问 标记）。'; return; }
+    const bar = document.getElementById('aiProgress');
+    bar.style.display = 'block';
+    document.getElementById('aiLog').textContent = '开始批量解答 0/' + r.total + '…';
+    const timer = setInterval(async () => {
+      try {
+        const t = await api('/api/ai_task?id=' + r.task_id);
+        bar.firstElementChild.style.width = (t.total ? (t.done / t.total * 100) : 100) + '%';
+        if (t.status === 'running') {
+          document.getElementById('aiLog').textContent = `正在解答 ${t.done}/${t.total}（已成功 ${t.ok_count} 个）…`;
+        } else {
+          clearInterval(timer);
+          bar.style.display = 'none';
+          document.getElementById('aiLog').textContent = `批量任务结束：成功 ${t.ok_count}/${t.total}。` + (t.error ? '\n错误详情：\n' + t.error : '');
+        }
+      } catch (e) { clearInterval(timer); }
+    }, 1000);
+  } catch (e) { toast('启动失败：' + e.message); }
+}
+
+/* SEARCH */
+let searchTimer = null;
+function debounceSearch() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(doSearch, 250);
+}
+
+function escapeHtml(s) {
+  return (s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+async function doSearch() {
+  const q = document.getElementById('searchInput').value;
+  const box = document.getElementById('searchResults');
+  try {
+    const r = await api('/api/search?q=' + encodeURIComponent(q));
+    if (!r.results.length) {
+      box.innerHTML = '<div class="hint" style="padding:20px 0">没有找到匹配的笔记。确认笔记目录设置正确、并且已记录过笔记。</div>';
+      return;
+    }
+    box.innerHTML = r.results.map(it => `
+      <div class="note-card">
+        <div class="meta">
+          <a class="ts-link" href="${escapeHtml(it.jump_link)}" target="_blank">▶ ${escapeHtml(it.time_label)}</a>
+          <span style="font-size:13px;color:#aeb8d0">${escapeHtml(it.title)}</span>
+          ${it.is_question ? '<span class="q-tag">疑问</span>' : ''}
+        </div>
+        <div style="font-size:14px;line-height:1.6">${escapeHtml(it.text || '（截图笔记）')}</div>
+        ${it.ai_answer ? '<div class="ai-box">AI：' + escapeHtml(it.ai_answer) + (it.ai_answer.length >= 200 ? '…' : '') + '</div>' : ''}
+      </div>
+    `).join('');
+  } catch (e) {
+    box.innerHTML = '<div class="hint" style="color:#ff7b72">查询失败：' + escapeHtml(e.message) + '</div>';
+  }
+}
+
+
+function parseCats() {
+  return document.getElementById('topic_categories').value.split(/[,，、]/).map(s => s.trim()).filter(Boolean);
+}
+
+async function saveTopicCats() {
+  try {
+    await api('/api/config', 'POST', { topic_categories: parseCats() });
+    toast('主题分类列表已保存');
+  } catch (e) { toast('保存失败：' + e.message); }
+}
+
+async function organizeExistingNotes() {
+  const out = document.getElementById('organizeResult');
+  out.textContent = '正在备份并整理归包…';
+  try {
+    const r = await api('/api/organize', 'POST', {});
+    const rep = r.report;
+    let msg = '整理完成：新移入包 ' + rep.moved + ' 篇，保持原位置/已归位 ' + rep.skipped + ' 篇。\n安全备份目录：' + rep.backup_dir + '\n';
+    if (rep.files && rep.files.length) {
+      msg += '\n具体移动：\n' + rep.files.map(f => '  ' + f.from + '  →  ' + f.to).join('\n');
+    }
+    if (rep.warnings && rep.warnings.length) msg += '\n注意：\n' + rep.warnings.join('\n');
+    out.textContent = msg;
+    toast('归包完成');
+  } catch (e) {
+    out.textContent = '整理失败：' + e.message;
+  }
+}
+
+async function runTopicTagging() {
+  const log = document.getElementById('topicTagResult');
+  log.textContent = '正在启动 AI 主题分类…';
+  try {
+    await api('/api/config', 'POST', { topic_categories: parseCats() });
+    const r = await api('/api/organize_tags', 'POST', { categories: parseCats(), reclassify: document.getElementById('topic_reclassify').checked });
+    if (!r.total) { log.textContent = '没有待打主题标签的笔记（可能都已经打过标签了）。'; return; }
+    const timer = setInterval(async () => {
+      try {
+        const t = await api('/api/ai_task?id=' + r.task_id);
+        if (t.status === 'running') {
+          log.textContent = '正在分类 ' + t.done + '/' + t.total + '…';
+        } else {
+          clearInterval(timer);
+          const summary = Object.entries(t.tag_summary || {}).map(([k, v]) => k + ': ' + v + ' 篇').join('，');
+          log.textContent = '分类完成：共处理成功 ' + t.ok_count + '/' + t.total + ' 篇。' + (summary ? ('\n分类统计：' + summary) : '') + (t.error ? ('\n错误：' + t.error) : '');
+          log.style.color = '#5ee08a';
+        }
+      } catch (e) { clearInterval(timer); log.textContent = '查询进度失败：' + e.message; }
+    }, 1000);
+  } catch (e) {
+    log.textContent = '启动失败：' + e.message;
+    log.style.color = '#ff7b72';
+  }
+}
+
+function copyExtDir() {
+  const txt = state.meta ? state.meta.extension_dir : '';
+  navigator.clipboard.writeText(txt).then(() => toast('已复制扩展目录路径'));
+}
+
+async function openExtDir() {
+  if (state.meta) {
+    await api('/api/open_folder', 'POST', { path: state.meta.extension_dir });
+  }
+}
+
+window.addEventListener('hashchange', () => {
+  const h = location.hash.replace('#', '');
+  if (h && document.getElementById('tab-' + h)) showTab(h);
+});
+
+loadAll().then(() => {
+  const params = new URLSearchParams(location.search);
+  const q = params.get('q');
+  if (q) document.getElementById('searchInput').value = q;
+  const h = location.hash.replace('#', '');
+  showTab(h && document.getElementById('tab-' + h) ? h : 'general');
+});
+</script>
+</body>
+</html>

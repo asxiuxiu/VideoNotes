@@ -1,0 +1,75 @@
+{
+  "name": "videonotes-desktop",
+  "version": "1.0.0",
+  "description": "帧记 VideoNotes — 跨平台视频截图笔记、疑问管理与 AI 答疑桌面端",
+  "main": "desktop/main.js",
+  "author": "VideoNotes Contributors",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "start:debug": "electron . --remote-debugging-port=9224",
+    "build:backend": "python scripts/build_backend.py",
+    "predist": "python scripts/build_backend.py",
+    "pack": "electron-builder --dir",
+    "dist": "electron-builder"
+  },
+  "devDependencies": {
+    "electron": "45.6.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.videonotes.app",
+    "productName": "VideoNotes",
+    "artifactName": "${productName}-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "desktop/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "extension",
+        "to": "extension"
+      },
+      {
+        "from": "dist/backend-bin",
+        "to": "backend-bin"
+      }
+    ],
+    "asar": true,
+    "win": {
+      "icon": "build/icon.ico",
+      "target": [
+        { "target": "nsis", "arch": ["x64"] },
+        { "target": "portable", "arch": ["x64"] }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "perMachine": false,
+      "shortcutName": "帧记 VideoNotes"
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-${os}-${arch}-portable.${ext}"
+    },
+    "mac": {
+      "icon": "build/icon.png",
+      "category": "public.app-category.productivity",
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false,
+      "target": ["dmg"]
+    },
+    "dmg": {
+      "title": "VideoNotes 安装"
+    },
+    "linux": {
+      "icon": "build/icon.png",
+      "target": [{ "target": "AppImage", "arch": ["x64"] }],
+      "category": "Education"
+    }
+  }
+}
