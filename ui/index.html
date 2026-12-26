@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>帧记 VideoNotes</title>
+<link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-logo">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 4.5L19 12L7 19.5V4.5Z" fill="white"/></svg>
+      </div>
+      <div>
+        <div class="brand-title">帧记</div>
+        <div class="brand-sub">VideoNotes · 帧帧有收获</div>
+      </div>
+    </div>
+    <button class="nav-item active" data-nav="home"><span class="ico">⌂</span>首页 · 快速上手</button>
+    <button class="nav-item" data-nav="notes"><span class="ico">▦</span>笔记速查</button>
+    <button class="nav-item" data-nav="ai"><span class="ico">✦</span>AI 答疑中心<span class="nav-badge" id="navAiBadge" style="display:none">0</span></button>
+    <button class="nav-item" data-nav="shortcuts"><span class="ico">⌨</span>快捷键与联动</button>
+    <button class="nav-item" data-nav="settings"><span class="ico">⚙</span>设置</button>
+    <div class="side-bottom">
+      <button class="nav-item" id="btnOpenOnboarding"><span class="ico">✦</span>新手引导与产品介绍</button>
+      <div style="padding:8px 12px;font-size:12px;color:var(--muted)" id="sideServiceStatus">● 本地服务运行中</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <div class="topbar">
+      <h1 id="pageTitle">首页 · 快速上手</h1>
+      <p id="pageSub">看视频时按下快捷键，截图、时间点和心得会自动写进你的 Markdown 笔记</p>
+    </div>
+
+    <div id="webPreviewBanner" style="display:none;margin:14px 24px 0;padding:10px 14px;border-radius:8px;background:#2a2416;border:1px solid #5c4d24;color:#f2d38b;font-size:12px;line-height:1.6">
+      当前是在浏览器里打开的网页预览模式：查看笔记、AI 答疑、修改目录和模型配置都能用；但<strong>全局快捷键录制与系统文件夹选择框</strong>请在「帧记 VideoNotes」桌面 App 里操作。
+    </div>
+
+    <div class="content">
+      <!-- HOME -->
+      <section class="page active" id="page-home">
+        <div class="status-grid" id="homeStatusGrid"></div>
+
+        <div class="section-title">看视频时，只需记住这 4 个快捷键 <small>本地播放器与网页视频通用（网页需装配套插件）</small></div>
+        <div class="hk-grid" id="homeHotkeyCards"></div>
+
+        <div class="card" style="margin-top:18px;background:linear-gradient(90deg,rgba(79,124,255,0.13),rgba(27,34,52,1));border-color:#314c8a">
+          <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:12px">
+            <div style="flex:1;min-width:260px">
+              <h3 style="margin-bottom:6px">不知道有没有用？现在就拿本地视频试一张截图</h3>
+              <div class="card-sub" style="margin:0" id="demoShotDesc">只要你的本地播放器正在播放视频，点右侧按钮，我们会现场抓一张干净原画存进笔记给你看。</div>
+            </div>
+            <button class="btn" id="btnLiveDemoShot">▶ 立即抓一张试试</button>
+          </div>
+          <div id="demoShotResult" style="margin-top:14px;display:none">
+            <div class="note-item" style="margin-bottom:0">
+              <img class="note-thumb" id="demoShotImg" style="cursor:pointer" alt="测试截图">
+              <div class="note-body">
+                <div class="note-meta"><span class="st-ok">✓ 截图成功</span><span id="demoShotTime" class="pack-tag"></span></div>
+                <div class="note-text" style="color:#b9c6e6;font-size:13px" id="demoShotPath"></div>
+                <div class="hint" style="margin-top:6px;color:var(--muted);font-size:12px">已经写进你的 Markdown 笔记文件了！你可以点上方笔记列表或去 Obsidian 查看。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section-title">最近记下的笔记 <button class="link-btn" onclick="switchTab('notes')">查看全部 →</button></div>
+        <div id="homeRecentNotes"></div>
+      </section>
+
+      <!-- NOTES -->
+      <section class="page" id="page-notes">
+        <div class="toolbar">
+          <input type="text" id="notesQuery" placeholder="搜索笔记文字或 AI 解答…" oninput="debounceLoadNotes()">
+          <select id="notesPack" onchange="loadNotes()"><option value="">全部归包包</option></select>
+          <label class="check-line" style="margin:0"><input type="checkbox" id="notesOnlyQ" onchange="loadNotes()">只看疑问</label>
+          <button class="btn secondary sm" onclick="loadNotes()">刷新</button>
+          <button class="btn danger-ghost sm" onclick="organizeFromNotesPage()">整理归包</button>
+        </div>
+        <div id="notesList"></div>
+      </section>
+
+      <!-- AI INBOX -->
+      <section class="page" id="page-ai">
+        <div class="status-grid" style="grid-template-columns:repeat(3,1fr)">
+          <div class="status-card"><div class="status-top">❓ 疑问总数</div><div class="status-desc" style="font-size:20px;color:#fff;font-weight:700;margin-top:6px" id="aiCountTotal">0</div></div>
+          <div class="status-card"><div class="status-top">⏳ 待解答</div><div class="status-desc" style="font-size:20px;color:var(--amber);font-weight:700;margin-top:6px" id="aiCountPending">0</div></div>
+          <div class="status-card"><div class="status-top">✓ 已解答</div><div class="status-desc" style="font-size:20px;color:var(--green);font-weight:700;margin-top:6px" id="aiCountDone">0</div></div>
+        </div>
+
+        <div class="card">
+          <h3>让 AI 帮你把没看懂的都讲明白</h3>
+          <div class="card-sub" style="margin-bottom:12px">把截图、当时前后字幕和你的问题一起交给大模型。答案会自动填回每条疑问的下面，你在 Obsidian 里也能继续修改。</div>
+          <div class="row" style="flex-wrap:wrap">
+            <button class="btn purple" id="btnBatchAi">✦ 一键批量解答所有待解决疑问</button>
+            <button class="btn secondary" onclick="copyKimiPrompt()">复制提示词给本地 AI 助手（零 API 费用）</button>
+            <button class="btn secondary" onclick="switchTab('settings','ai')">模型 API 设置</button>
+          </div>
+          <div class="f-help" style="margin-top:8px">零 API 费用的方式：点上方第二个按钮复制提示词，粘贴给 Kimi Code、Claude Code、Cursor 等能读取本地文件的 AI 编程助手，它会读截图并写回 .md。</div>
+          <div class="progress-bar" id="batchProgress"><div></div></div>
+          <div class="f-help" id="batchAiText" style="margin-top:8px"></div>
+        </div>
+
+        <div class="section-title">我的疑问列表</div>
+        <div id="aiQuestionsList"></div>
+      </section>
+
+      <!-- SHORTCUTS -->
+      <section class="page" id="page-shortcuts">
+        <div class="card">
+          <h3>全局快捷键（点方框按下新组合键即可修改）</h3>
+          <div class="card-sub">在浏览器网页里按会直接唤起网页浮框；在 PotPlayer / MPV 里按会调用本地播放器。系统若提示被占用，换一组组合键保存即可。</div>
+          <div id="hkSettingsRows"></div>
+          <div class="row" style="margin-top:16px">
+            <button class="btn" onclick="saveShortcuts()">保存快捷键</button>
+            <button class="btn secondary" onclick="resetDefaultHk()">恢复默认组合</button>
+            <span style="color:var(--border);margin:0 4px">|</span>
+            <button class="btn secondary" onclick="testLocalPopup('note')" title="用正在播放的 PotPlayer/MPV 预览 Electron 悬浮笔记窗">预览笔记浮框</button>
+            <button class="btn purple" onclick="testLocalPopup('question')" title="用正在播放的 PotPlayer/MPV 预览疑问浮框">预览疑问浮框</button>
+        </div>
+
+        <div id="playerCheatWrap"></div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="page" id="page-settings">
+        <div class="card">
+          <h3>笔记存放位置</h3>
+          <div class="card-sub">笔记是普通的 .md 文件，图片存在旁边的 attachments 文件夹。Obsidian 可以直接打开它们。</div>
+          <label class="f-label">笔记保存文件夹</label>
+          <div class="row">
+            <input type="text" id="set_notes_dir" placeholder="选择或输入一个文件夹">
+            <button class="btn secondary" onclick="browseDir('set_notes_dir')">选择文件夹…</button>
+          </div>
+          <div class="f-help">推荐填你的 Obsidian 仓库里的一个子文件夹（例如“视频笔记”），图片和 .md 都能跟着 Git 同步到别的电脑。</div>
+
+          <label class="f-label">本地视频根目录（可选，用于跨电脑找本地视频）</label>
+          <div class="row">
+            <input type="text" id="set_video_root" placeholder="本地教程视频所在的总目录，例如 D:\学习视频">
+            <button class="btn secondary" onclick="browseDir('set_video_root')">选择文件夹…</button>
+          </div>
+          <div class="f-help">每台电脑路径不一样也没关系：.md 里只记相对路径，换电脑后在这里指到新的视频总目录即可。</div>
+
+          <div class="row" style="margin-top:16px">
+            <button class="btn" onclick="saveBasicSettings()">保存笔记与目录设置</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>自动归包与播放器</h3>
+          <div class="card-sub">新笔记会优先按课程/合集、UP 主/频道、或本地子文件夹自动放进子文件夹包里，不再全部平铺。</div>
+          <label class="f-label">本地视频播放器</label>
+          <select id="set_local_player" onchange="onPlayerSelectChange()">
+            <option value="auto">自动（优先用正在运行的播放器；都未运行时选已安装的）</option>
+            <option value="potplayer">PotPlayer（仅 Windows）</option>
+            <option value="mpv">MPV（Windows / macOS / Linux 通用）</option>
+          </select>
+          <div class="f-help" id="playerDetectInfo" style="margin-top:6px"></div>
+
+          <div id="potplayerPathWrap">
+            <label class="f-label">PotPlayer 程序路径（一般自动检测即可，留空自动）</label>
+            <div class="row">
+              <input type="text" id="set_potplayer_path" placeholder="留空自动检测 PotPlayerMini64.exe">
+              <button class="btn secondary" onclick="browseFileInto('set_potplayer_path')">选择程序…</button>
+            </div>
+          </div>
+
+          <div id="mpvPathWrap">
+            <label class="f-label">MPV 程序路径（留空自动从系统 PATH / 常见目录检测）</label>
+            <div class="row">
+              <input type="text" id="set_mpv_path" placeholder="留空自动检测 mpv">
+              <button class="btn secondary" onclick="browseFileInto('set_mpv_path')">选择程序…</button>
+            </div>
+            <div class="card-sub" style="margin-top:10px;font-size:12px">注意：MPV 只有带 <code>input-ipc-server</code> 参数启动时，帧记才能读取时间、暂停和截图。双击普通图标打开的 MPV 默认不带此参数。你可以用下面两个按钮解决（只需选一种）：</div>
+            <div class="row" style="margin-top:8px;flex-wrap:wrap">
+              <button class="btn secondary sm" onclick="launchMpvWithIpc()">以联动模式启动 MPV</button>
+              <button class="btn secondary sm" onclick="enableMpvConfIpc()">让手动打开的 MPV 默认开启联动接口</button>
+            </div>
+            <div class="f-help" id="mpvHelperMsg" style="margin-top:6px"></div>
+          </div>
+
+          <label class="f-label">单集网页视频归包方式</label>
+          <select id="set_web_single_mode">
+            <option value="up">按 UP 主 / 频道归包（推荐）</option>
+            <option value="title">每篇按自身视频标题独立成包</option>
+          </select>
+
+          <div class="row" style="margin-top:16px;flex-wrap:wrap">
+            <button class="btn" onclick="savePlayerSettings()">保存播放器与归包设置</button>
+            <button class="btn secondary" onclick="organizeFromSettings()">一键整理现有笔记归包</button>
+          </div>
+          <div class="f-help" id="organizeMsg" style="white-space:pre-wrap;margin-top:10px"></div>
+        </div>
+
+        <div class="card" id="aiSettingsCard">
+          <h3>AI 答疑模型</h3>
+          <div class="card-sub" style="margin-bottom:10px">当前模型：<b id="aiCurModelLabel" style="color:#8fb2ff"></b>。软件不捆绑模型账号，支持任意 OpenAI 兼容且能看图（视觉）的模型接口。</div>
+          <div class="row" style="flex-wrap:wrap;gap:8px;margin-bottom:6px">
+            <button class="btn secondary sm" onclick="applyPreset('moonshot')">Kimi</button>
+            <button class="btn secondary sm" onclick="applyPreset('dashscope')">通义千问 VL</button>
+            <button class="btn secondary sm" onclick="applyPreset('zhipu')">智谱 GLM-4V</button>
+            <button class="btn secondary sm" onclick="applyPreset('openai')">OpenAI</button>
+            <button class="btn secondary sm" onclick="applyPreset('siliconflow')">硅基流动</button>
+          </div>
+
+          <label class="f-label">接口地址 Base URL</label>
+          <input type="text" id="set_ai_base" placeholder="https://.../v1">
+          <label class="f-label">API Key</label>
+          <div class="row">
+            <input type="password" id="set_ai_key" placeholder="sk-...">
+            <button class="btn secondary" onclick="toggleKeyVis('set_ai_key')">显示</button>
+          </div>
+          <div class="f-help">只保存在系统用户目录的配置文件里（不在项目仓库中），上传代码到 GitHub 不会泄露。</div>
+          <label class="f-label">模型名称 Model（必须支持图片输入）</label>
+          <input type="text" id="set_ai_model" placeholder="例如 kimi-latest / qwen-vl-plus / glm-4v-flash / gpt-4o-mini">
+          <div class="f-help">提示：DeepSeek 官方接口（deepseek-chat / deepseek-reasoner）目前仅支持文本、不能看图，请勿用作看图模型。</div>
+          <label class="f-label">超时时间（秒）</label>
+          <input type="number" id="set_ai_timeout" style="max-width:140px" value="90">
+
+          <div class="row" style="margin-top:16px;flex-wrap:wrap">
+            <button class="btn" onclick="saveAiSettings(false)">保存 AI 配置</button>
+            <button class="btn secondary" onclick="saveAiSettings(true)">保存并测试能否看图</button>
+          </div>
+          <div class="f-help" id="aiSetResult" style="margin-top:10px"></div>
+
+          <details class="adv">
+            <summary>高级：个人学习背景、提示词、额外请求头与主题分类</summary>
+            <label class="f-label">你的学习背景（可选，会让 AI 解释时更贴合你的基础）</label>
+            <input type="text" id="set_ai_user_profile" placeholder="例如：零基础转行学生 / 有编程基础正在学 Blender（留空则按通用初学者解释）">
+            <label class="f-label">主题标签候选分类（逗号分隔，用于主题归类功能）</label>
+            <input type="text" id="set_topic_cats" placeholder="软件操作与快捷键, 核心概念与原理, 流程与实战案例">
+            <label class="f-label">额外请求头（JSON 格式，可留空；部分兼容网关需要）</label>
+            <input type="text" id="set_ai_extra_headers" placeholder='{"key":"value"}'>
+            <label class="f-label">答疑提示词模板（可用 {video_title} {time_str} {subtitle_context} {question} {user_profile} 占位）</label>
+            <textarea id="set_ai_prompt" rows="9"></textarea>
+          </details>
+        </div>
+
+        <div class="card">
+          <h3>通用与系统</h3>
+          <label class="check-line"><input type="checkbox" id="set_autostart"> 开机自动启动帧记 VideoNotes（后台驻留）</label>
+          <label class="check-line"><input type="checkbox" id="set_pause"> 弹浮框写笔记时自动暂停视频</label>
+          <label class="check-line"><input type="checkbox" id="set_resume"> 关闭浮框后自动恢复播放（仅限工具暂停的）</label>
+          <div class="row" style="margin-top:14px;flex-wrap:wrap">
+            <button class="btn" onclick="saveGeneralToggles()">保存开关</button>
+            <button class="btn secondary" onclick="openLogsFolder()">查看运行日志位置</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- ONBOARDING OVERLAY -->
+<div class="overlay" id="onboardingOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <div class="modal-head-top">
+        <div style="font-size:13px;color:var(--muted);font-weight:600">欢迎使用 帧记 VideoNotes</div>
+        <button class="btn danger-ghost sm" onclick="finishOnboarding(true)">跳过引导，直接进首页</button>
+      </div>
+      <div class="steps-bar" id="obStepsBar">
+        <div class="step-pill active">1 认识产品</div>
+        <div class="step-pill">2 笔记位置</div>
+        <div class="step-pill">3 本地播放器</div>
+        <div class="step-pill">4 网页插件</div>
+        <div class="step-pill">5 AI 答疑</div>
+      </div>
+    </div>
+    <div class="modal-body" id="obBody"></div>
+    <div class="modal-foot">
+      <button class="btn secondary" id="obPrevBtn" onclick="obStep(-1)">← 上一步</button>
+      <div style="font-size:12px;color:var(--muted)" id="obFootHint">可随时点右上角「新手引导」重新打开</div>
+      <button class="btn" id="obNextBtn" onclick="obStep(1)">下一步 →</button>
+    </div>
+  </div>
+</div>
+
+<div id="lightbox" onclick="this.style.display='none'"><img id="lightboxImg" alt="大图预览"></div>
+<div class="toast" id="toast"></div>
+
+<script src="/app.js"></script>
+</body>
+</html>

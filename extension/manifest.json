@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "VideoNotes 视频笔记浮框",
+  "version": "1.0.0",
+  "description": "按需弹出的视频笔记与疑问浮框：原画截图、时间戳跳转、字幕上下文 AI 答疑，笔记以 Markdown 存入本地。",
+  "permissions": ["activeTab", "tabs", "scripting", "storage", "alarms"],
+  "host_permissions": ["http://*/*", "https://*/*"],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_title": "VideoNotes 状态与设置",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["http://*/*", "https://*/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle",
+      "all_frames": false
+    }
+  ]
+}

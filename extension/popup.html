@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+  body { width: 300px; font-family: "Microsoft YaHei UI", system-ui, sans-serif; background: #161b26; color: #e8ecf5; margin: 0; padding: 16px; }
+  h3 { margin: 0 0 10px; font-size: 15px; }
+  .status { font-size: 13px; padding: 8px 10px; border-radius: 6px; background: #212838; margin-bottom: 12px; }
+  label { font-size: 12px; color: #9aa5c0; display: block; margin-bottom: 4px; }
+  input { width: 100%; box-sizing: border-box; background: #0f1320; border: 1px solid #333f5c; color: #eee; padding: 7px 8px; border-radius: 5px; margin-bottom: 10px; }
+  button { width: 100%; border: 0; padding: 9px 10px; border-radius: 6px; background: #3d74ff; color: #fff; cursor: pointer; margin-bottom: 8px; font-size: 13px; }
+  button.ghost { background: #293148; }
+  .hint { font-size: 12px; color: #9aa5c0; line-height: 1.6; }
+</style>
+</head>
+<body>
+<h3>VideoNotes</h3>
+<div class="status" id="statusBox">检查连接中…</div>
+<label>本地服务地址（默认 http://127.0.0.1:8765）</label>
+<input type="text" id="baseInput">
+<button id="saveBtn">保存地址</button>
+<button class="ghost" id="openSettingsBtn">在浏览器中打开笔记工作台</button>
+<button class="ghost" id="toggleNotesBtn">打开/关闭本集笔记列表</button>
+<div class="hint">平时网页上没有常驻面板。按快捷键（默认 Ctrl+Alt+S 秒截、Ctrl+Alt+N 笔记浮框、Ctrl+Alt+Q 疑问浮框）即可记录。快捷键修改、目录与模型配置请在「帧记」桌面 App 内进行。若修改了端口，扩展会自动在 8765~8774 寻找本地服务，一般无需手改地址。</div>
+<script src="popup.js"></script>
+</body>
+</html>

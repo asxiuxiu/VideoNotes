@@ -1,0 +1,29 @@
+{
+  "port": 8765,
+  "notes_dir": "",
+  "video_root": "",
+  "local_player": "auto",
+  "potplayer_path": "",
+  "mpv_path": "",
+  "jump_scheme": "http",
+  "pause_on_popup": true,
+  "resume_after_popup": true,
+  "autostart": false,
+  "onboarding_done": false,
+  "web_single_pack_mode": "up",
+  "topic_categories": ["软件操作与快捷键", "核心概念与原理", "流程与实战案例", "参数与配置技巧", "常见问题与排查"],
+  "hotkeys": {
+    "screenshot": "ctrl+alt+s",
+    "note": "ctrl+alt+n",
+    "question": "ctrl+alt+q",
+    "panel": "ctrl+alt+j"
+  },
+  "ai": {
+    "base_url": "",
+    "api_key": "",
+    "model": "",
+    "timeout": 90,
+    "user_profile": "",
+    "extra_headers": {}
+  }
+}
